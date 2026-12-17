@@ -12,7 +12,9 @@ pub mod blowfish;
 pub mod keys;
 mod keys_table;
 mod pi_tables;
+pub mod piece;
 pub mod stream;
+pub mod ttarch;
 pub mod ttarch2;
 mod varint;
 

@@ -12,7 +12,7 @@ plugin for rxtool.
 |---|---|---|
 | 1 | Crypto core: both Telltale Blowfish variants, the 71 game keys | done |
 | 2a | `.ttarch2` containers: scanning, auto key, strict check, bit-exact recompression, threads | done |
-| 2b | `.ttarch` archives, versions 1 to 9 | next (needs samples) |
+| 2b | `.ttarch` archives, versions 1 to 9 and old mode 2 | done on synthetic archives; needs real samples |
 | 3 | Command-line tool `ttgd` with the cls-ttgd options, stdin and stdout | working; grows with 2b |
 | 4 | Release builds for the three targets | CI builds and uploads them |
 
@@ -28,6 +28,10 @@ ttgd games                                # the 71 predefined keys
 Options of `encode`: `-g N` (game key), `-k HEX` (custom key), `-r` (inflate compressed
 chunks), `-s` (strict: only touch containers the key checks out on), `-t N` (threads). The
 cls-ttgd spelling works as well: `ttgd encode game=60:r:t=4 in out`.
+
+`-V N` (or `ver=N`) picks the Blowfish variant for `.ttarch` as a format version; by default
+each archive's own version decides. Old mode 2 archives (Bone 2.0) are only looked for with
+`-g 65` or `-g 66`.
 
 The encoder finds archives anywhere in its input (one archive, or many files concatenated),
 so it fits in front of any compressor. The output format is described at the top of
