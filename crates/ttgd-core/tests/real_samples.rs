@@ -87,3 +87,38 @@ fn ttarch2_samples_decrypt_and_inflate() {
         eprintln!("sample {n}: {count} chunks ({stored} stored), {total} bytes unpacked: ok");
     }
 }
+
+/// Every sample survives encode (with recompression) and decode byte for byte, and every
+/// compressed chunk is recompressed exactly.
+#[test]
+fn ttarch2_samples_round_trip() {
+    let Some(dir) = std::env::var_os("TTGD_SAMPLES") else {
+        eprintln!("TTGD_SAMPLES not set; skipped");
+        return;
+    };
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| {
+            p.extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("ttarch2"))
+        })
+        .collect();
+    files.sort();
+    for (n, path) in files.iter().enumerate() {
+        let data = std::fs::read(path).unwrap();
+        let mut enc = Vec::new();
+        let opts = ttgd_core::EncodeOptions {
+            recompress: true,
+            ..Default::default()
+        };
+        let s = ttgd_core::encode(data.as_slice(), &mut enc, &opts).unwrap();
+        let mut dec = Vec::new();
+        ttgd_core::decode(enc.as_slice(), &mut dec, &Default::default()).unwrap();
+        assert!(dec == data, "sample {n}: round trip differs");
+        eprintln!(
+            "sample {n}: {} containers, {} inflated, {} decrypted, {} as is: round trip ok",
+            s.containers, s.chunks_inflated, s.chunks_decrypted, s.chunks_verbatim
+        );
+    }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "ttgd-zlib"
+description = "Raw deflate and inflate through the reference zlib, built from source, for bit-exact recompression"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# The bundled reference zlib is always built from source ("static"), so every target
+# compresses byte for byte the same way.
+libz-sys = { version = "1.1.33", default-features = false, features = ["static", "libc"] }

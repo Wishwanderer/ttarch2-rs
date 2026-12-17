@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+ttgd-zlib = { path = "../ttgd-zlib" }
 
 [dev-dependencies]
 miniz_oxide = "0.8"

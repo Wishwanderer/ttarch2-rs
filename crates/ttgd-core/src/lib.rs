@@ -12,6 +12,10 @@ pub mod blowfish;
 pub mod keys;
 mod keys_table;
 mod pi_tables;
+pub mod stream;
+pub mod ttarch2;
+mod varint;
 
 pub use blowfish::{Blowfish, Variant};
 pub use keys::{game, games, parse_hex_key, ArchiveKind, GameKey};
+pub use stream::{decode, encode, DecodeOptions, EncodeOptions, KeyChoice, Stats};
