@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/ttgd-core"]
+members = ["crates/ttgd", "crates/ttgd-core", "crates/ttgd-zlib"]
 
 [workspace.package]
 version = "0.1.0"

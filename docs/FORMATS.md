@@ -46,11 +46,16 @@ Inside is a `TTA4` (or `TTA3`, `TTA2`) archive: names size, file count, a 32-byt
 per file (u64 name hash, u64 offset, u32 size, u32 unknown, u16 name block, u16 name
 offset), the names, then the data. [EXT][REAL: first chunk starts with `4ATT`]
 
-## 4. Open
+## 4. Recompression
 
-- The stream format cls-ttgd writes into a FreeArc archive (needed only to unpack `.arc` files
-  made with cls-ttgd).
-- `r` (recompression): cls-ttgd loads `zlib64.dll` and calls deflate and inflate; the exact
-  parameters used to make the recompression bit-exact are still to be read. [DLL]
+Every compressed chunk of the three samples (9,460 chunks) is reproduced exactly by zlib
+1.3/1.4 `deflateInit2(level 9, Z_DEFLATED, windowBits -15, memLevel 9, Z_DEFAULT_STRATEGY)`.
+zlib-rs 0.5 with the same settings reproduces about 3% of them, so the reference C zlib is
+used. [REAL]
+
+## 5. Open
+
+- Oodle-compressed containers (`zCTT`/`eCTT` with id 1) are only decrypted, not unpacked.
+- cls-ttgd's own FreeArc stream layout is not reproduced (owner's decision: not needed).
 - `.ttarch` versions 1 to 9 and the old modes, from the ttarchext source; no `.ttarch`
   samples yet.

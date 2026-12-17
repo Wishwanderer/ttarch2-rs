@@ -1,0 +1,11 @@
+[package]
+name = "ttgd"
+description = "Decrypts and unpacks Telltale Games archives into a stream that compresses well, and restores them byte for byte"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ttgd-core = { path = "../ttgd-core" }
