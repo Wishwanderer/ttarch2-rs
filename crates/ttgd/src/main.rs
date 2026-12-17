@@ -20,11 +20,13 @@ INPUT and OUTPUT default to standard input and output; '-' names them too.
 Options (encode):
   -g, --game N     use the key of game N (see 'ttgd games'); default: try all keys
   -k, --key HEX    use this key, in hexadecimal (\"96CA99...\" or \"\\x96\\xCA...\")
+  -V, --ver N      Blowfish variant for .ttarch as a format version (7+: the
+                   version 7 cipher); default: each archive's own version
   -r, --recompress also inflate compressed chunks (restored bit-exactly)
   -s, --strict     only touch containers whose first chunk checks out with the key
   -t, --threads N  worker threads (default: one per CPU)
   -q, --quiet      no summary on standard error
-cls-ttgd style options are accepted too: game=N key=HEX r strict t=N, also joined
+cls-ttgd style options are accepted too: game=N key=HEX ver=N r strict t=N, joined
 with ':' as in 'game=60:r:t=4'.
 
 Options (decode):
@@ -61,6 +63,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "-g" | "--game" => a.enc.key = KeyChoice::Game(num(it.next(), "game")?),
             "-k" | "--key" => a.enc.key = key(&it.next().ok_or("key needs a value")?)?,
+            "-V" | "--ver" => a.enc.version = Some(num(it.next(), "version")?),
             "-r" | "--recompress" => a.enc.recompress = true,
             "-s" | "--strict" => a.enc.strict = true,
             "-t" | "--threads" => a.enc.threads = num(it.next(), "thread count")? as usize,
@@ -76,10 +79,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
                         "r" => a.enc.recompress = true,
                         "strict" => a.enc.strict = true,
                         "t" => a.enc.threads = num(Some(v.into()), "thread count")? as usize,
-                        // ver= only matters for .ttarch, which this version does not process yet.
-                        "ver" => {
-                            num(Some(v.into()), "version")?;
-                        }
+                        "ver" => a.enc.version = Some(num(Some(v.into()), "version")?),
                         "ttgd" => {}
                         _ => return Err(format!("unknown option {part}")),
                     }
@@ -143,10 +143,11 @@ fn run(a: Args) -> io::Result<()> {
                     .map(|k| k.map_or("custom".to_string(), |id| format!("game {id}")))
                     .collect();
                 eprintln!(
-                    "ttgd: {} -> {} bytes; {} containers ({}); chunks: {} inflated, {} decrypted, {} as is",
+                    "ttgd: {} -> {} bytes; {} .ttarch2 containers, {} .ttarch archives ({}); chunks: {} inflated, {} decrypted, {} as is",
                     s.bytes_in,
                     s.bytes_out,
                     s.containers,
+                    s.archives,
                     if keys.is_empty() { "no keys".to_string() } else { keys.join(", ") },
                     s.chunks_inflated,
                     s.chunks_decrypted,

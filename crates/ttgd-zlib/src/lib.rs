@@ -1,4 +1,4 @@
-//! Raw deflate streams (no zlib header) through the reference zlib.
+//! Deflate streams, raw or with the zlib wrapper, through the reference zlib.
 //!
 //! Recompression must reproduce the original compressed bytes exactly, so this crate links
 //! the C zlib that `libz-sys` builds from source on every target instead of a Rust
@@ -46,6 +46,16 @@ fn len_u32(n: usize) -> z::uInt {
 
 /// Inflates a complete raw deflate stream of `input`, producing at most `limit` bytes.
 pub fn inflate_raw(input: &[u8], limit: usize) -> Result<Vec<u8>, InflateError> {
+    inflate(input, limit, RAW_WINDOW_BITS)
+}
+
+/// Inflates a complete stream with zlib's `window_bits`: -15 for raw deflate, 15 for the zlib
+/// wrapper (header and Adler-32 trailer).
+pub fn inflate(input: &[u8], limit: usize, window_bits: i32) -> Result<Vec<u8>, InflateError> {
+    assert!(
+        window_bits == 15 || window_bits == RAW_WINDOW_BITS,
+        "unsupported window bits"
+    );
     let mut out = vec![0u8; limit];
     let mut strm = MaybeUninit::<z::z_stream>::zeroed();
     // SAFETY: a zeroed z_stream (null zalloc/zfree/opaque) is the documented way to request
@@ -53,7 +63,7 @@ pub fn inflate_raw(input: &[u8], limit: usize) -> Result<Vec<u8>, InflateError> 
     let rc = unsafe {
         z::inflateInit2_(
             strm.as_mut_ptr(),
-            RAW_WINDOW_BITS,
+            window_bits,
             z::zlibVersion(),
             std::mem::size_of::<z::z_stream>() as c_int,
         )
@@ -87,7 +97,17 @@ pub fn inflate_raw(input: &[u8], limit: usize) -> Result<Vec<u8>, InflateError> 
 /// Deflates `input` as one raw deflate stream with zlib's `level` (0 to 9) and `mem_level`
 /// (1 to 9) and the default strategy and a 32 KiB window.
 pub fn deflate_raw(input: &[u8], level: i32, mem_level: i32) -> Vec<u8> {
+    deflate(input, level, mem_level, RAW_WINDOW_BITS)
+}
+
+/// Deflates `input` as [`deflate_raw`] does, with zlib's `window_bits` (-15 raw, 15 with the
+/// zlib wrapper).
+pub fn deflate(input: &[u8], level: i32, mem_level: i32, window_bits: i32) -> Vec<u8> {
     assert!((0..=9).contains(&level) && (1..=9).contains(&mem_level));
+    assert!(
+        window_bits == 15 || window_bits == RAW_WINDOW_BITS,
+        "unsupported window bits"
+    );
     let mut strm = MaybeUninit::<z::z_stream>::zeroed();
     // SAFETY: as in inflate_raw.
     let rc = unsafe {
@@ -95,7 +115,7 @@ pub fn deflate_raw(input: &[u8], level: i32, mem_level: i32) -> Vec<u8> {
             strm.as_mut_ptr(),
             level,
             z::Z_DEFLATED,
-            RAW_WINDOW_BITS,
+            window_bits,
             mem_level,
             z::Z_DEFAULT_STRATEGY,
             z::zlibVersion(),

@@ -46,16 +46,40 @@ Inside is a `TTA4` (or `TTA3`, `TTA2`) archive: names size, file count, a 32-byt
 per file (u64 name hash, u64 offset, u32 size, u32 unknown, u16 name block, u16 name
 offset), the names, then the data. [EXT][REAL: first chunk starts with `4ATT`]
 
-## 4. Recompression
+## 4. `.ttarch` (versions 1 to 9)
+
+The layout is described at the top of `crates/ttgd-core/src/ttarch.rs`. [EXT] In short: a
+header (version, info_mode, type3, and from version 3 files_mode, the chunk table, the data
+size, version-dependent fields and the chunk size in KiB from version 7), the info size (and
+from version 7 with files_mode 2 the compressed size), the file table, then the data.
+
+- The table is encrypted when info_mode is 1 (the variant follows the version: V7 from 7), and
+  from version 7 with files_mode 2 the encrypted table is then compressed. [EXT]
+- Chunks (when the chunk count is not 0) are zlib or raw deflate, encrypted after compression
+  when files_mode is 2 or more and info_mode is 1; a chunk at the full chunk size is stored.
+  [EXT]
+- Old mode 2 (Bone 2.0, games 65 and 66): just a u32 table size, the encrypted table and the
+  files. Old mode 1 (game 22) has nothing encrypted. [EXT]
+- Unchunked data that is encrypted as a whole (files_mode 2 without chunks) is left as it is:
+  ttarchext's handling of it is unclear. [EXT]
+
+Finding archives in a stream: a header is only taken when its file table checks out
+(folder and file names printable, every "zero" field zero, nothing left over but the
+version 1-2 trailer and padding), after decryption with a key when it is encrypted. A plain
+table is only taken when its chunks are being recompressed and the first one inflates, since
+plain tables are what false matches in other data look like. None of this is confirmed on
+real `.ttarch` files yet; the tests use archives built in the layout ttarchext writes.
+
+## 5. Recompression
 
 Every compressed chunk of the three samples (9,460 chunks) is reproduced exactly by zlib
 1.3/1.4 `deflateInit2(level 9, Z_DEFLATED, windowBits -15, memLevel 9, Z_DEFAULT_STRATEGY)`.
 zlib-rs 0.5 with the same settings reproduces about 3% of them, so the reference C zlib is
-used. [REAL]
+used. [REAL] For other archives the encoder finds the settings of the first compressed chunk
+by trying every level and memLevel, with and without the zlib wrapper, then tries those first.
 
-## 5. Open
+## 6. Open
 
 - Oodle-compressed containers (`zCTT`/`eCTT` with id 1) are only decrypted, not unpacked.
 - cls-ttgd's own FreeArc stream layout is not reproduced (owner's decision: not needed).
-- `.ttarch` versions 1 to 9 and the old modes, from the ttarchext source; no `.ttarch`
-  samples yet.
+- Real `.ttarch` samples, to confirm section 4.
