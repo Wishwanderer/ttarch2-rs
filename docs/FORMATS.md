@@ -67,8 +67,7 @@ Finding archives in a stream: a header is only taken when its file table checks 
 (folder and file names printable, every "zero" field zero, nothing left over but the
 version 1-2 trailer and padding), after decryption with a key when it is encrypted. A plain
 table is only taken when its chunks are being recompressed and the first one inflates, since
-plain tables are what false matches in other data look like. None of this is confirmed on
-real `.ttarch` files... was the state before the owner's samples; now:
+plain tables are what false matches in other data look like.
 
 **Confirmed on 9 real archives** (Tales of Monkey Island 104, Sam & Max 303, Poker Night 2;
 versions 7 and 8) [REAL]:
