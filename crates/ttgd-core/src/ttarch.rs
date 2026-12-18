@@ -188,10 +188,8 @@ fn parse_inner(b: &[u8]) -> Result<Option<Header>, Short> {
     if !(8..=MAX_INFO).contains(&info_size) || info_zsize.is_some_and(|z| z == 0 || z > MAX_INFO) {
         return Ok(None);
     }
-    if info_mode == 1 && info_zsize.is_none() && info_size % 8 != 0 {
-        // ttarchext pads encrypted tables to whole Blowfish blocks.
-        return Ok(None);
-    }
+    // Encrypted tables need not be a whole number of Blowfish blocks: ttarchext pads the ones
+    // it writes, Telltale's own do not always (the tail stays unencrypted).
     let max_chunk = chunk_size + chunk_size / 8 + 64;
     if chunk_sizes.iter().any(|&s| s == 0 || s > max_chunk) {
         return Ok(None);
@@ -402,6 +400,9 @@ pub(crate) mod tests {
             (h.version, h.len, h.info_size, h.chunk_sizes.len()),
             (2, 16, 64, 0)
         );
+        // An encrypted table need not be a whole number of blocks (as in Sam & Max 303).
+        b[12] = 61;
+        assert!(matches!(parse(&b), Parse::Yes(_)));
 
         // version 9, files_mode 2, two chunks, compressed table
         let mut b = Vec::new();

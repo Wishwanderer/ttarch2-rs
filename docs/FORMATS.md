@@ -68,7 +68,21 @@ Finding archives in a stream: a header is only taken when its file table checks 
 version 1-2 trailer and padding), after decryption with a key when it is encrypted. A plain
 table is only taken when its chunks are being recompressed and the first one inflates, since
 plain tables are what false matches in other data look like. None of this is confirmed on
-real `.ttarch` files yet; the tests use archives built in the layout ttarchext writes.
+real `.ttarch` files... was the state before the owner's samples; now:
+
+**Confirmed on 9 real archives** (Tales of Monkey Island 104, Sam & Max 303, Poker Night 2;
+versions 7 and 8) [REAL]:
+
+- The header layout above, for versions 7 and 8, with and without chunks.
+- Encrypted tables with the game key and the V7 variant (games 29, 35, 53), found
+  automatically. Encrypted tables are **not** always a whole number of Blowfish blocks
+  (Sam & Max 303 voice: 86,125 bytes); the tail is not encrypted.
+- Chunked archives (files_mode 2, 64 KiB chunks): every one of 8,636 compressed chunks
+  recompresses exactly. One chunked archive has a plain table (info_mode 0) and plain chunks.
+- Unchunked archives hold files as they are: meta streams (`ERTM`, not encrypted), FSB and
+  AUD audio, and `.lenc` scripts, which are encrypted file by file (not handled yet).
+- Every archive round-trips byte for byte; `xz` on the chunked Sam & Max data archive
+  shrinks by 25% more after `ttgd encode -r`.
 
 ## 5. Recompression
 
@@ -82,4 +96,5 @@ by trying every level and memLevel, with and without the zlib wrapper, then trie
 
 - Oodle-compressed containers (`zCTT`/`eCTT` with id 1) are only decrypted, not unpacked.
 - cls-ttgd's own FreeArc stream layout is not reproduced (owner's decision: not needed).
-- Real `.ttarch` samples, to confirm section 4.
+- Versions 1 to 6 and old mode 2 are still only checked on synthetic archives.
+- `.lenc` files (encrypted Lua) inside archives are not decrypted; they are a few MB per game.

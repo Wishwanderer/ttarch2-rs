@@ -88,10 +88,11 @@ fn ttarch2_samples_decrypt_and_inflate() {
     }
 }
 
-/// Every sample survives encode (with recompression) and decode byte for byte, and every
-/// compressed chunk is recompressed exactly.
+/// Every `.ttarch2` and `.ttarch` sample survives encode (with recompression) and decode byte
+/// for byte, and each is found as an archive. A `.ttarch` with a plain table and no chunks
+/// has nothing to undo and is allowed to pass through.
 #[test]
-fn ttarch2_samples_round_trip() {
+fn samples_round_trip() {
     let Some(dir) = std::env::var_os("TTGD_SAMPLES") else {
         eprintln!("TTGD_SAMPLES not set; skipped");
         return;
@@ -100,8 +101,9 @@ fn ttarch2_samples_round_trip() {
         .unwrap()
         .map(|e| e.unwrap().path())
         .filter(|p| {
-            p.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("ttarch2"))
+            p.extension().is_some_and(|e| {
+                e.eq_ignore_ascii_case("ttarch2") || e.eq_ignore_ascii_case("ttarch")
+            })
         })
         .collect();
     files.sort();
@@ -116,9 +118,14 @@ fn ttarch2_samples_round_trip() {
         let mut dec = Vec::new();
         ttgd_core::decode(enc.as_slice(), &mut dec, &Default::default()).unwrap();
         assert!(dec == data, "sample {n}: round trip differs");
+        let plain_unchunked = data.len() > 8 && data[4] == 0 && data[16..20] == [0, 0, 0, 0];
+        assert!(
+            s.containers + s.archives == 1 || plain_unchunked,
+            "sample {n}: not found as an archive"
+        );
         eprintln!(
-            "sample {n}: {} containers, {} inflated, {} decrypted, {} as is: round trip ok",
-            s.containers, s.chunks_inflated, s.chunks_decrypted, s.chunks_verbatim
+            "sample {n}: {} containers, {} archives, keys {:?}; chunks {} inflated, {} decrypted, {} as is: round trip ok",
+            s.containers, s.archives, s.keys_used, s.chunks_inflated, s.chunks_decrypted, s.chunks_verbatim
         );
     }
 }

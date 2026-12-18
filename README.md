@@ -12,7 +12,7 @@ plugin for rxtool.
 |---|---|---|
 | 1 | Crypto core: both Telltale Blowfish variants, the 71 game keys | done |
 | 2a | `.ttarch2` containers: scanning, auto key, strict check, bit-exact recompression, threads | done |
-| 2b | `.ttarch` archives, versions 1 to 9 and old mode 2 | done on synthetic archives; needs real samples |
+| 2b | `.ttarch` archives, versions 1 to 9 and old mode 2 | done; versions 7 and 8 confirmed on 9 real archives |
 | 3 | Command-line tool `ttgd` with the cls-ttgd options, stdin and stdout | working; grows with 2b |
 | 4 | Release builds for the three targets | CI builds and uploads them |
 
