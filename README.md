@@ -14,7 +14,7 @@ plugin for rxtool.
 | 2a | `.ttarch2` containers: scanning, auto key, strict check, bit-exact recompression, threads | done |
 | 2b | `.ttarch` archives, versions 1 to 9 and old mode 2 | done; versions 7 and 8 confirmed on 9 real archives |
 | 3 | Command-line tool `ttgd` with the cls-ttgd options, stdin and stdout | working; grows with 2b |
-| 4 | Release builds for the three targets | CI builds and uploads them |
+| 4 | Release builds for the three targets | push a `v*` tag: the Release workflow attaches them to a GitHub release |
 
 ## Usage
 
